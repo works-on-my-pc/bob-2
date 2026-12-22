@@ -1,0 +1,4 @@
+<resources>
+    <!-- ActivityInfo.SCREEN_ORIENTATION_PORTRAIT: stable workshop UI on phones. -->
+    <integer name="garageaid_screen_orientation">1</integer>
+</resources>

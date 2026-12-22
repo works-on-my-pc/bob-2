@@ -1,0 +1,4 @@
+<resources>
+    <!-- ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED: preserve large-screen rotation. -->
+    <integer name="garageaid_screen_orientation">-1</integer>
+</resources>

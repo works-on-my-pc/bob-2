@@ -1,0 +1,158 @@
+name: Android checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-sources:
+    name: Native UI source policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run-android: ${{ steps.scope.outputs.run-android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check whether Android inputs changed
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          run_android=true
+          base=
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            base="$PR_BASE"
+          elif [[ "$EVENT_NAME" == push && "$REF_TYPE" == branch ]]; then
+            base="$PUSH_BEFORE"
+          fi
+
+          # A shallow checkout can lack the old commit for a batched or forced push.
+          # Run the full checks when the comparison is unavailable.
+          changes="$RUNNER_TEMP/android-changes"
+          if [[ -n "$base" ]] && git diff --no-renames --name-only -z "$base" HEAD > "$changes"; then
+            grep -zE '^(android/|scripts/|diagnostics/(standard-core-reviews\.json$|public-standard-v1/)|[.]github/workflows/(android|internal-android|obd-scripts|release)\.yml$)' "$changes" > /dev/null || {
+              if [[ $? == 1 ]]; then run_android=false; fi
+            }
+          fi
+          echo "run-android=$run_android" >> "$GITHUB_OUTPUT"
+      - name: Check the repository for retired browser UI
+        run: python3 scripts/check_native_ui.py
+
+  android:
+    needs: native-sources
+    if: ${{ !cancelled() && needs.native-sources.outputs.run-android == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [phone, tablet]
+        shard: [0, 1]
+        include:
+          - family: phone
+            profile: pixel_6
+          - family: tablet
+            profile: pixel_tablet
+          # Run checks that do not need an emulator once, alongside the shards.
+          - family: host
+    name: ${{ matrix.family == 'host' && 'Android host checks' || format('Android ({0}) / shard {1}', matrix.family, matrix.shard) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          # PRs reuse main's cache; only main pays for cleanup and cache uploads.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Install Android SDK packages
+        run: |
+          # Hosted images normally include these packages. Avoid starting the
+          # SDK manager and fetching repository metadata when both are present.
+          packages=()
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/package.xml" || ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            packages+=('platforms;android-36')
+          fi
+          if [[ ! -f "$ANDROID_HOME/build-tools/35.0.0/package.xml" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            packages+=('build-tools;35.0.0')
+          fi
+          if (( ${#packages[@]} )); then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "${packages[@]}"
+          fi
+      - name: Restore the pinned English speech model
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: android/app/src/main/assets/vosk-model-small-en-us-0.15
+          key: vosk-en-us-${{ hashFiles('scripts/fetch-model.sh') }}
+      - name: Verify model availability
+        run: scripts/fetch-model.sh
+      - name: Verify complete native UI discovery coverage
+        if: matrix.family == 'host'
+        run: |
+          python3 scripts/ui_catalog.py --check
+          python3 -m unittest discover -s scripts -p 'test_native_ui.py' -v
+          python3 -m unittest discover -s scripts -p 'test_ui*.py' -v
+      - name: Verify pinned OBD SDK snapshot
+        if: matrix.family == 'host'
+        run: python3 scripts/check-obd-sdk.py
+      - name: Verify Android lint rejects forbidden UI references
+        if: matrix.family == 'host'
+        run: bash scripts/test-android-ui-boundary.sh -PgarageaidDistribution=true --max-workers=2
+      - name: Run JVM tests and lint
+        if: matrix.family == 'host'
+        run: >-
+          android/gradlew -p android
+          testDebugUnitTest lintDebug :ui-boundary-lint:test
+          -PgarageaidDistribution=true --max-workers=2 --console=plain
+      - name: Enable emulator acceleration
+        if: matrix.family != 'host'
+        run: |
+          if [[ -e /dev/kvm ]]; then sudo chmod a+rw /dev/kvm; fi
+      - name: Verify native navigation and AI availability in Personal and Workshop
+        if: matrix.family != 'host'
+        uses: ReactiveCircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: >-
+            android/gradlew -p android connectedDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.bluegrain.garageaid.UiFilesystemDeviceTest,com.bluegrain.garageaid.WorkshopAdapterDeviceTest,com.bluegrain.garageaid.ObdMetricsLayoutDeviceTest
+            -Pandroid.testInstrumentationRunnerArguments.nativeUiFamily=${{ matrix.family }}
+            -Pandroid.testInstrumentationRunnerArguments.numShards=2
+            -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }}
+            -PgarageaidDistribution=true --max-workers=2 --console=plain
+      - name: Retain failure reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.family == 'host' && 'android-host-failure-reports' || format('android-{0}-shard-{1}-failure-reports', matrix.family, matrix.shard) }}
+          path: |
+            android/app/build/reports/androidTests/
+            android/app/build/outputs/androidTest-results/
+            android/app/build/reports/tests/
+            android/app/build/test-results/
+            android/app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore
+          retention-days: 7

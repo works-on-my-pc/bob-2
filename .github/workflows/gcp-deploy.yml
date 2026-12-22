@@ -1,0 +1,157 @@
+name: GCP backend and backoffice
+
+on:
+  pull_request:
+    paths: ['backend/**', 'backoffice/**', 'diagnostics/**', 'deploy/gcp/**', '.github/workflows/gcp-deploy.yml']
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-checks:
+    uses: ./.github/workflows/backend.yml
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: garageaid
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d garageaid"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: '1.93.0'
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: |
+            backend -> target
+            backoffice -> target
+          save-if: ${{ github.event_name != 'pull_request' }}
+      - name: Lint
+        run: |
+          cargo fmt --manifest-path backoffice/Cargo.toml -- --check
+          cargo clippy --locked --manifest-path backoffice/Cargo.toml --all-targets -- -D warnings
+          node --check backoffice/web/app.js
+          bash -n deploy/gcp/setup-vm.sh
+          bash -n deploy/gcp/provision.sh
+          bash -n deploy/gcp/install-release.sh
+          bash -n deploy/gcp/install-release-support.sh
+          bash -n deploy/gcp/deploy-release.sh
+          bash -n deploy/gcp/configure-wif.sh
+          bash -n deploy/gcp/apply-monitoring.sh
+          python3 -m py_compile deploy/gcp/verify-release.py
+          python3 -m json.tool deploy/gcp/live-voice-dashboard.json >/dev/null
+          python3 -m json.tool deploy/gcp/live-voice-availability.json >/dev/null
+      - name: Run backoffice tests
+        run: cargo test --locked --manifest-path backoffice/Cargo.toml
+      - name: Build release binaries
+        run: |
+          cargo build --locked --release --manifest-path backend/Cargo.toml --bin garageaid-backend --bin garageaid-live-voice
+          cargo build --locked --release --manifest-path backoffice/Cargo.toml --bin garageaid-backoffice
+      - name: Verify onboarding, publication and API bridge
+        env:
+          BACKOFFICE_DATABASE_URL: host=127.0.0.1 port=${{ job.services.postgres.ports['5432'] }} user=postgres dbname=garageaid
+        run: python3 backoffice/tests/smoke.py backoffice/target/release/garageaid-backoffice backend/target/release/garageaid-backend
+      - name: Package the tested binaries
+        if: github.ref == 'refs/heads/prod' && github.event_name != 'pull_request'
+        run: |
+          mkdir release
+          install backend/target/release/{garageaid-backend,garageaid-live-voice} backoffice/target/release/garageaid-backoffice release/
+          tar -czf garageaid.tar.gz -C release garageaid-backend garageaid-backoffice garageaid-live-voice
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.ref == 'refs/heads/prod' && github.event_name != 'pull_request'
+        with:
+          name: garageaid-gcp
+          path: garageaid.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: [build, backend-checks]
+    if: github.ref == 'refs/heads/prod' && github.event_name != 'pull_request'
+    environment: production
+    concurrency:
+      group: garageaid-gcp-production
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT: ${{ vars.GARAGEAID_GCP_PROJECT }}
+      ZONE: ${{ vars.GARAGEAID_GCP_ZONE }}
+      INSTANCE: ${{ vars.GARAGEAID_GCP_VM }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check production environment
+        env:
+          WIF_PROVIDER: ${{ vars.GARAGEAID_WIF_PROVIDER }}
+          DEPLOY_ACCOUNT: ${{ vars.GARAGEAID_DEPLOY_SERVICE_ACCOUNT }}
+          GARAGEAID_MAIN_ENV: ${{ secrets.GARAGEAID_MAIN_ENV }}
+          GARAGEAID_BACKOFFICE_ENV: ${{ secrets.GARAGEAID_BACKOFFICE_ENV }}
+          GARAGEAID_LIVE_VOICE_ENV: ${{ secrets.GARAGEAID_LIVE_VOICE_ENV }}
+          GARAGEAID_GOOGLE_CLIENT_ID: ${{ secrets.GARAGEAID_GOOGLE_CLIENT_ID }}
+          GARAGEAID_GOOGLE_CLIENT_SECRET: ${{ secrets.GARAGEAID_GOOGLE_CLIENT_SECRET }}
+        run: |
+          set +x
+          missing=false
+          for name in PROJECT ZONE INSTANCE WIF_PROVIDER DEPLOY_ACCOUNT \
+            GARAGEAID_MAIN_ENV GARAGEAID_BACKOFFICE_ENV GARAGEAID_GOOGLE_CLIENT_ID GARAGEAID_GOOGLE_CLIENT_SECRET; do
+            if [[ -z ${!name} ]]; then
+              echo "::error::Missing production configuration for $name"
+              missing=true
+            fi
+          done
+          [[ $missing == false ]]
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: garageaid-gcp
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GARAGEAID_WIF_PROVIDER }}
+          service_account: ${{ vars.GARAGEAID_DEPLOY_SERVICE_ACCOUNT }}
+          project_id: ${{ vars.GARAGEAID_GCP_PROJECT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Roll out and verify the production services
+        env:
+          GARAGEAID_MAIN_ENV: ${{ secrets.GARAGEAID_MAIN_ENV }}
+          GARAGEAID_BACKOFFICE_ENV: ${{ secrets.GARAGEAID_BACKOFFICE_ENV }}
+          GARAGEAID_LIVE_VOICE_ENV: ${{ secrets.GARAGEAID_LIVE_VOICE_ENV }}
+          GARAGEAID_GOOGLE_CLIENT_ID: ${{ secrets.GARAGEAID_GOOGLE_CLIENT_ID }}
+          GARAGEAID_GOOGLE_CLIENT_SECRET: ${{ secrets.GARAGEAID_GOOGLE_CLIENT_SECRET }}
+        run: bash deploy/gcp/deploy-release.sh garageaid.tar.gz
+      - name: Apply the production latency dashboard and availability policy
+        run: bash deploy/gcp/apply-monitoring.sh "$PROJECT"
+
+  internal-android:
+    needs: deploy
+    if: github.ref == 'refs/heads/prod' && github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [prod, testenv]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/internal-android.yml
+    with:
+      target: ${{ matrix.target }}
+    secrets: inherit

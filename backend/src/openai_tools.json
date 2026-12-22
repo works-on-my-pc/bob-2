@@ -1,0 +1,1846 @@
+[
+  {
+    "tool": "none",
+    "function": {
+      "type": "function",
+      "name": "garageaid_answer",
+      "description": "Answer the user when no further app action is needed.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "agent.status",
+    "function": {
+      "type": "function",
+      "name": "agent_status",
+      "description": "Show a brief user-visible progress update before a longer task, or when the work changes. This only updates the status line for this turn.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "short": {
+            "type": "string",
+            "description": "Phone status, at most 32 characters on one line, e.g. Checking saved readings."
+          },
+          "detail": {
+            "type": ["string", "null"],
+            "description": "Optional tablet version, at most 72 characters on one line. Use null if the short version is enough."
+          }
+        },
+        "required": ["short", "detail"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "sessions.search",
+    "function": {
+      "type": "function",
+      "name": "sessions_search",
+      "description": "Search this user\u2019s dialog titles/messages ONLY after an explicit request to find/search dialogs. Never use it for an ordinary question or recall within the selected dialog; use provided history and report missing context honestly. Return numbered matches without switching.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search words or exact title from the user. An empty query lists all dialogs."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "sessions.create",
+    "function": {
+      "type": "function",
+      "name": "sessions_create",
+      "description": "Create a new dialog and select it when the user asks.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "sessions.switch",
+    "function": {
+      "type": "function",
+      "name": "sessions_switch",
+      "description": "Select a resolved dialog ID ONLY when the user explicitly asks to switch dialogs. Never switch for ordinary recall or factual questions.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "sessions.close",
+    "function": {
+      "type": "function",
+      "name": "sessions_close",
+      "description": "Close the selected dialog while preserving its history.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "sessions.delete_preview",
+    "function": {
+      "type": "function",
+      "name": "sessions_delete_preview",
+      "description": "Preview exact dialog IDs for deletion. Never confirm deletion yourself.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "sessions.delete_confirm",
+    "function": {
+      "type": "function",
+      "name": "sessions_delete_confirm",
+      "description": "Confirm a still-valid exact deletion preview only after explicit human confirmation.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "confirmation_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "confirmation_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "configuration.start",
+    "function": {
+      "type": "function",
+      "name": "configuration_start",
+      "description": "Enter the separate configuration dialog.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "configuration.read",
+    "function": {
+      "type": "function",
+      "name": "configuration_read",
+      "description": "Read permitted app/user settings in a configuration dialog.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "configuration.propose",
+    "function": {
+      "type": "function",
+      "name": "configuration_propose",
+      "description": "Propose settings for preview in a configuration dialog; does not apply them.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "settings_json": {
+            "type": "string",
+            "description": "JSON object of permitted setting changes; credentials, deployment settings, files and shell are forbidden."
+          }
+        },
+        "required": [
+          "settings_json"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "configuration.apply",
+    "function": {
+      "type": "function",
+      "name": "configuration_apply",
+      "description": "Apply a previewed settings proposal only after the user explicitly asks to apply it.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "proposal_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "configuration.finish",
+    "function": {
+      "type": "function",
+      "name": "configuration_finish",
+      "description": "Exit configuration and restore the previous ordinary dialog.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "capture.photo",
+    "function": {
+      "type": "function",
+      "name": "capture_photo",
+      "description": "Take a NEW photo only when the user requests or implies a fresh view, or existing photos cannot answer a question about the current scene. Reuse an existing image or media_view_photo for follow-up questions about a saved photo. Do not recapture merely because a previous turn image is absent.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "capture.video_start",
+    "function": {
+      "type": "function",
+      "name": "capture_video_start",
+      "description": "Start camera video with microphone audio when requested. Returns recording status, not video frames.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "capture.video_stop",
+    "function": {
+      "type": "function",
+      "name": "capture_video_stop",
+      "description": "Stop and save a cleaned recording when requested. Returns saved media status, not video frames.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "media.view_photo",
+    "function": {
+      "type": "function",
+      "name": "media_view_photo",
+      "description": "Read an existing photo from the phone without taking a new picture. Use for questions about a saved or previously discussed photo when its image is absent from this turn. Choose a photo ID with can_view=true from device_context.media, usually device_context.recent_photo. Never substitute a new capture for an unavailable old photo.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Exact existing photo ID from the provided media inventory."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "media.search",
+    "function": {
+      "type": "function",
+      "name": "media_search",
+      "description": "Search the local saved media library. An empty query lists recent items.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "media.rename",
+    "function": {
+      "type": "function",
+      "name": "media_rename",
+      "description": "Rename an identified saved media item.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "media.stage",
+    "function": {
+      "type": "function",
+      "name": "media_stage",
+      "description": "Stage identified saved media for the next explicit send.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "media.unstage",
+    "function": {
+      "type": "function",
+      "name": "media_unstage",
+      "description": "Remove identified saved media from pending attachments.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "media.delete_preview",
+    "function": {
+      "type": "function",
+      "name": "media_delete_preview",
+      "description": "Preview exact media IDs for deletion and require human confirmation.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "messages.send",
+    "function": {
+      "type": "function",
+      "name": "messages_send",
+      "description": "Send explicitly selected saved attachments with the user question. Never upload without the request.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "ids",
+          "question"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "sleep",
+    "function": {
+      "type": "function",
+      "name": "sleep",
+      "description": "Return GarageAid to wake-only listening and cancel current work.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.query",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_query",
+      "description": "Read configured offline diagnostic knowledge or retained owner-scoped observation summaries. Operations: status, sources, metrics, plans, evidence, references, context, observations. No connection, writes or flashing. Observations are filtered by authenticated server owner, never a caller owner argument; preserve simulator/unverified origin and supplied vehicle claims. Native summaries do not recheck raw capture hashes. Use empty strings for irrelevant fields. Exact dataset/year are mandatory for plans/evidence/context; use plans for year applicability. At most 10 results for catalog queries; obd_observations returns at most 100 revision summaries. measurements returns explicitly saved attributed decoding candidates/blocked results for the authenticated owner, including source formula/hash, selected ECU, origin and applicability limits; values are not verified vehicle measurements. Native lookup reads compiled results without rechecking raw/source files. readiness requires exact dataset/year and returns source/replay/decoder/transport evidence gates, not an established engine/ECU fitment or model-wide readiness score. Unknown catalog_ready and coverage fractions are null, not zero. coverage_card requires exact dataset/year and returns a named plan matrix with 24 shared standard formulas, source-review items, implementation gaps and EPA configuration variants. It is not complete vehicle compatibility. The percentage target is retired. phone_captures lists authenticated-owner phone snapshot receipts; use a full capture_id as query to retrieve hash-checked original replies. Raw snapshots have status raw_pending_decode and unverified vehicle claims. No phone command is executed by this query. vehicles lists persistent registrations for the authenticated owner, optionally filtered by name/ID query, dataset and year. Use vehicle:<id> as phone_captures query to select that individual car; model names alone do not identify an individual car. Registration is a supplied identity claim. problem_reports lists authenticated-owner consented problem reports; exact report UUID retrieves hash-checked raw evidence, separate user claims, capture/source/decoder fingerprints and append-only user outcomes scoped to that single capture. Empty query lists ten compact summaries. No physical compatibility is established; simulator/user claims are unverified. Read-only: submissions, outcomes and shared exports require explicit phone actions. obd_observations lists immutable owner-scoped native analysis revisions (empty query or exact capture SHA), or retrieves a full revision with hash-checked raw evidence by exact revision UUID. Includes separately attributed candidates, selected ECU values, support, pinned decoder/source evidence and unverified user outcomes/corrections. Private export and save require explicit phone actions; no trusted physical outcome is inferred.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "status",
+              "sources",
+              "metrics",
+              "plans",
+              "evidence",
+              "references",
+              "context",
+              "observations",
+              "measurements",
+              "readiness",
+              "coverage_card",
+              "phone_captures",
+              "vehicles",
+              "problem_reports",
+              "obd_observations"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "dataset": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "year": {
+            "type": "string",
+            "maxLength": 4
+          }
+        },
+        "required": [
+          "operation",
+          "query",
+          "dataset",
+          "year"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.toyota_did",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_toyota_did",
+      "description": "Search exact local Toyota source DID membership or interpret supplied reassembled Service22 application bytes. Checks compiled source-review hashes on every call. Does not connect to a vehicle. operation search: exact source region/category, optional did/query/limit; definition_id/protocol/application_response null. operation decode: exact did/definition_id/protocol/application_response required; query/limit null. All fields required; use null for irrelevant fields. Protocol is an ELM protocol number; only6\u20139 are reviewed. Response includes62 and DID echo, without CAN/ISO-TP headers or ELM text. P5 numeric subset only; P6, states, unknown metadata, negative/pending replies and wrong echoes return explicit holds. Membership DID differs from alternate_did. Source region/generation does not establish model year, installed ECU, route/session, native-DLL equivalence or healthy status. Results are source-based candidates, not observed vehicle measurements. No P3/P4 interpretation, automatic polling, writes, coding or flashing.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "search",
+              "decode"
+            ]
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "NA",
+              "EU",
+              "JP"
+            ]
+          },
+          "category_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "did": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "definition_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10000000
+          },
+          "protocol": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "application_response": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 2,
+            "maxLength": 8196,
+            "pattern": "^(?:[0-9A-Fa-f]{2})+$"
+          },
+          "query": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "operation",
+          "region",
+          "category_id",
+          "did",
+          "definition_id",
+          "protocol",
+          "application_response",
+          "query",
+          "limit"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.phone_analysis",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_phone_analysis",
+      "description": "Interpret one exact event from an authenticated-owner retained phone capture. First obtain capture_id and event indices from diagnostics.query phone_captures. Checks raw capture hash and owner before reading source evidence; caller cannot provide owner or payload. Select event_index0..63; message_offset0 initially, then returned next_message_offset to page20 complete replies/incomplete streams. Reassembles classic CAN ISO-TP or preserves full legacy headers/checksum bytes. Interprets the selected24 Service01 core formulas using pinned source/license/compiled-definition checks; four source-review policies stay visible. Replies, protocols and ECU addresses remain separate. selected_value is null without an unambiguous same-address reply and earlier same-address/protocol supported-PID chain. interpretation may retain an unselected formula candidate; do not turn it into a supported measurement. Source-null sentinels, negative/pending replies, missing data and parse errors never become zero. Source ranges are encoding limits, not healthy thresholds. Legacy checksums remain unchecked; reported vehicle/protocol/ECU claims are unverified. Service09 InfoTypes01..06 also return standard_identity groups: reviewed CAN item counts and full-header legacy sequences with earlier same-header counts, original sequence order, VIN syntax/US check digit, CALID and opaque CVN. Identity sources/licenses are hash checked. Historical Toyota exact CALID source candidates preserve independent dataset/year claims; shared/missing/conflicting identities stay explicit. No vehicle or engine is selected; source candidates never establish fitment. Firmware prefix contracts and VIN11 source hints remain separate. Service02 replies retain their original PID/frame context. Frame00 executes the same 24 reviewed formulas, preserving all four source review/null policies. Numeric selected_value requires one earlier cause-DTC reply reporting stored data and an ordered Service02 support chain from the same full ECU/protocol/frame. Never use future replies, Service01 support or another ECU. Cause 0000, absent/unsupported/malformed/duplicate/pending evidence and additional manufacturer frames keep selected_value null; inspect cause/support/interpretation and freeze_frame_source. Native Service02 requires the retained emission-fault and standard-core source files; missing or changed evidence fails closed. Service03/07/0A return interpretation fault_category stored/pending/permanent, codes, slots, reported_count and complete_list_in_this_application_reply. Exact CAN count/length is required; legacy03/07 preserve three-slot fragments without total count or ordering/completeness proof; legacy0A remains layout_not_reviewed. Complete application reply never means complete vehicle inventory; same_address_stream_complete is false for duplicate or partial same-address streams. PID0101 returns MIL_commanded_on, reported_emissions_DTC_count, spark/compression monitor_layout and supported/incomplete/complete monitor facts. Unsupported completion is null; unnamed bit positions stay uninterpreted. Its support field independently reports prior same-full-address/protocol PID00 evidence. Negative/pending, malformed and NO DATA are explicit; never infer zero faults, unsupported monitors, a healthy vehicle, recent clearing or inspection eligibility. Fault/readiness source originals/licenses are rechecked. No faults are cleared. On-demand analysis only: no connection, polling, commands, derived-record save, write, coding or flashing. Receipt raw_pending_decode remains unchanged.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "capture_id": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "event_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 63
+          },
+          "message_offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "capture_id",
+          "event_index",
+          "message_offset"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.toyota_vehicle",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_toyota_vehicle",
+      "description": "Discover Toyota source vehicle types and ordered installation-set/ECU-category/route associations from the hash-checked local catalog. operation vehicles: literal label substring query, vehicle_type null. operation connections: exact source vehicle_type, query empty. Region NA/EU/JP is an exact source selector. Offset pages20 results; follow next_offset. All five fields required. Vehicle type IDs and source generation are not model years; a name match does not establish US engine/ECU fitment. Preserves duplicates, unresolved owners/categories, missing routes, nullable physical addresses and unrecovered transport semantics. A raw request_address field is not an inferred CAN/ELM address. No installed sensor, service/session, bitrate, hardware compatibility, automatic scan, connection, polling, writes or programming is established. To inspect definitions, take an exact returned category into the separate Toyota layout/DID tools and preserve their membership/decoder gates.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "vehicles",
+              "connections"
+            ]
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "NA",
+              "EU",
+              "JP"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "vehicle_type": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "operation",
+          "region",
+          "query",
+          "vehicle_type",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.toyota_vin",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_toyota_vin",
+      "description": "Match caller-supplied VIN syntax against reviewed Toyota first11-byte source patterns. All five fields required: exact region, VIN, paired nullable category_id/route_selector, offset. Null pair scans all source categories; exact pair filters source claims. Pages20; counts and candidate gate use all matches. Preserves duplicate rows, target0, missing targets and missing regional category/route chains. Unique source candidate is not installed engine/ECU fitment; no year/manufacturer/check-digit validation or observed identity. No vehicle I/O, polling or programming. Ordinary tool history applies.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "enum": [
+              "NA",
+              "EU",
+              "JP"
+            ]
+          },
+          "vin": {
+            "type": "string",
+            "minLength": 17,
+            "maxLength": 17
+          },
+          "category_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "route_selector": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "region",
+          "vin",
+          "category_id",
+          "route_selector",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "cameras.list",
+    "function": {
+      "type": "function",
+      "name": "cameras_list",
+      "description": "List all known cameras with source identities, capabilities, access and the configured/effective shared default.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "cameras.inspect",
+    "function": {
+      "type": "function",
+      "name": "cameras_inspect",
+      "description": "Inspect current source-labeled views from up to four available cameras to resolve visual confusion. Use further batches for more cameras. Does not select a camera or start video.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "cameras.select",
+    "function": {
+      "type": "function",
+      "name": "cameras_select",
+      "description": "Select a shared photo/video camera by exact inventory id. Honor explicit user camera intent. Does not capture, record or change the configured persistent default.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.toyota_legacy_read",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_toyota_legacy_read",
+      "description": "Interpret exact local Toyota P3/P4 source entry and selector0x6B frame over supplied application bytes. All fields required. Exact category/frame membership and PID-patched request checked, including Service01/21; P3 strips full source request length, P4 expands nonzero support bytes without bitmasking. P4 requires supplied support_hex, P3 requires null. Optional source vehicle_type/connection_id must be paired and match exact category/comm-set graph; null means no vehicle graph claim. live_pid applies special conversion; freeze_basic demonstrates basic scalar arithmetic on this PID payload, not freeze-frame acquisition. Packed-time display is structured, not a decimal scalar or GUI equivalence. Dynamic/support/state/exception cases held. Selected value, installed engine/ECU and health stay null. Transport, protocol and support-cache association remain unverified. No connection, writes or automatic polling.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "enum": [
+              "NA",
+              "EU",
+              "JP"
+            ]
+          },
+          "category_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "entry_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000
+          },
+          "protocol_family": {
+            "type": "string",
+            "enum": [
+              "p3",
+              "p4"
+            ]
+          },
+          "frame_id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000
+          },
+          "conversion_context": {
+            "type": "string",
+            "enum": [
+              "live_pid",
+              "freeze_basic"
+            ]
+          },
+          "request_hex": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 510
+          },
+          "application_response_hex": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 8196
+          },
+          "support_hex": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 2,
+            "maxLength": 510
+          },
+          "vehicle_type": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "connection_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "region",
+          "category_id",
+          "entry_id",
+          "protocol_family",
+          "frame_id",
+          "conversion_context",
+          "request_hex",
+          "application_response_hex",
+          "support_hex",
+          "vehicle_type",
+          "connection_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.honda_read",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_honda_read",
+      "description": "Interpret supplied Honda selected source facts or one retained owner capture. All seven fields required. Supplied: capture_id null, exact recipe_id/request_hex/reply_hex required. proprietary9600:0/16/32/48 requires source_obd1/source_obd2 rpm_variant, protocol and converter_id null; complete checksum-bearing 5-byte request and up-to-19-byte reply. HDS suite uses exact SYSTEM:identifier:signal recipe_id from source search, explicit ELM protocol, rpm_variant null, converter_id nullable explicit numeric converter. Local pinned source database/license/metadata integrity rechecked. VCAN6..9 uses service22/DID; VKWP4/5 uses service21/LID; HONDA/DIAG-H held separately. Application bytes without adapter framing; exact echo, masks and ordered parts. Packet length is checked only when source metadata exists. All reviewed VKWP selectors lack that metadata: required offsets are checked, complete payload extent stays unverified. Equations0/1/2/-1 only; ambiguous/default/missing/state/wide/unsupported cases held. Capture mode uses UUID capture_id and all other fields null. No connection, polling, evidence storage, installed vehicle/ECU binding or health verdict.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "recipe_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 78
+          },
+          "request_hex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reply_hex": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rpm_variant": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capture_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "protocol": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 9
+          },
+          "converter_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9999999999
+          }
+        },
+        "required": [
+          "recipe_id",
+          "request_hex",
+          "reply_hex",
+          "rpm_variant",
+          "capture_id",
+          "protocol",
+          "converter_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.status",
+    "function": {
+      "type": "function",
+      "name": "obd_status",
+      "description": "Get actual OBD setup status: selected transport/address, Bluetooth permission and paired devices, supported attached USB devices. No scan, connection, read or upload. Pairing does not prove vehicle connectivity.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.setup",
+    "function": {
+      "type": "function",
+      "name": "obd_setup",
+      "description": "Open OBD dongle setup and pairing help on the phone. No permission grant, scan, pairing, read or upload is started. Use when asked to set up or connect a dongle, including when permissions or selection are missing.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.guide",
+    "function": {
+      "type": "function",
+      "name": "obd_guide",
+      "description": "Control the foreground dongle configuration guide one page per user question. Read current status for its exact token, page, allowed operations and listed device IDs. Explicitly requested valid settings take effect directly; there is no connection review or Save step. request_action proposes a visible hardware control that the person must confirm; it never runs hardware operations. No vehicle reads or uploads.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Exact current device_context.obd.guide.token, empty only for status"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "status",
+              "next",
+              "back",
+              "choose_transport",
+              "select_device",
+              "set_endpoint",
+              "set_baud",
+              "enter_address",
+              "request_action",
+              "edit_settings"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Transport classic/ble/tcp/usb; exact listed device ID; documented IP/baud/MAC; or a requestable_controls entry. Empty when unused. For edit_settings: connection, endpoint, address, baud or access."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Documented TCP port for set_endpoint. Empty otherwise."
+          }
+        },
+        "required": [
+          "token",
+          "operation",
+          "value",
+          "detail"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.pair",
+    "function": {
+      "type": "function",
+      "name": "obd_pair",
+      "description": "Ask Android to pair the Bluetooth adapter explicitly selected by the user in OBD setup. Requires the current user command Pair selected adapter (optionally the / obd). No arguments; never invent or choose an address. Needs Bluetooth permission and enabled Bluetooth; opens OBD setup for recovery. Wait for result; pairing is not vehicle connection. Never retries an uncertain pairing automatically.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "diagnostics.module_reads",
+    "function": {
+      "type": "function",
+      "name": "diagnostics_module_reads",
+      "description": "Inspect four named source-qualified transmission-temperature, ABS/ESC, SRS and body/electrical cards, or interpret supplied reassembled application bytes with one exact reviewed recipe. Every field is required; cards uses null for all other fields. Decode requires exact recipe, protocol, transmit and response ECU, session_action none, outcome, supplied bytes and prerequisites array. Each prerequisite has its own exact route and response; source discovery conditions are not borrowed across ECUs. Source sequences establish no session escalation; required current ECU session remains unestablished. Preserves negative/pending/security/session/gateway/no-data/malformed and unresolved-module outcomes. Source firmware, DTC records and numerical values remain candidates, never installed fitment or trusted physical validation. Does not connect, acquire, save reports, unlock, clear, actuate, code or flash. Generic ELM access requires the card-specific hardware/routing evidence.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "decode"
+            ]
+          },
+          "recipe_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "protocol": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 9
+          },
+          "transmit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 8
+          },
+          "response_ecu": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 8
+          },
+          "session_action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "none",
+              "extended",
+              "programming",
+              null
+            ]
+          },
+          "application_response": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 16384
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "reply",
+              "no_data",
+              "timeout",
+              "gateway_restricted",
+              null
+            ]
+          },
+          "prerequisites": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "request": {
+                  "type": "string",
+                  "minLength": 6,
+                  "maxLength": 6
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "reply",
+                    "no_data",
+                    "timeout"
+                  ]
+                },
+                "application_response": {
+                  "type": "string",
+                  "maxLength": 16384
+                },
+                "protocol": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9
+                },
+                "transmit_id": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 8
+                },
+                "response_ecu": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 8
+                }
+              },
+              "required": [
+                "request",
+                "outcome",
+                "application_response",
+                "protocol",
+                "transmit_id",
+                "response_ecu"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 16
+          }
+        },
+        "required": [
+          "operation",
+          "recipe_id",
+          "protocol",
+          "transmit_id",
+          "response_ecu",
+          "session_action",
+          "application_response",
+          "outcome",
+          "prerequisites"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.read",
+    "function": {
+      "type": "function",
+      "name": "obd_read",
+      "description": "Request standard live values plus stored/pending emissions fault replies (and permanent faults on CAN). Uses the saved adapter, or a single recognized already-paired Classic adapter when no endpoint is saved. No make/model/year is required. No extra confirmation. Results may initially be pending; present the resulting session. Fault observations remain separate by ECU and may be incomplete.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "Exact saved session ID, or empty for active/latest"
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Standard Service01 request IDs from the supported 24 metrics; empty uses defaults"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "table",
+              "graph"
+            ]
+          }
+        },
+        "required": [
+          "session_id",
+          "requests",
+          "format"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.monitor",
+    "function": {
+      "type": "function",
+      "name": "obd_monitor",
+      "description": "Start, update or stop continuous background OBD monitoring. Reuse the active session. No repeated confirmation.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "start",
+              "update",
+              "stop"
+            ]
+          },
+          "session_id": {
+            "type": "string",
+            "description": "Exact saved session ID, or empty for active/latest"
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Standard Service01 request IDs from the supported 24 metrics; empty uses defaults"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "table",
+              "graph"
+            ]
+          }
+        },
+        "required": [
+          "operation",
+          "session_id",
+          "requests",
+          "format"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.present",
+    "function": {
+      "type": "function",
+      "name": "obd_present",
+      "description": "Open an existing native Metrics panel for saved readings, or open fault, readiness or coverage evidence. Preserve the focused panel, history, sample and comparison unless requested. No read, monitoring start or upload.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "Exact saved session ID, or empty to reuse the focused view, then active/latest for the working car."
+          },
+          "requests": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Prefer null with a panel ID. When no panel is specified, request IDs select existing panels that contain those measurements."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "table",
+              "graph"
+            ]
+          },
+          "focus": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "lens": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "OVERVIEW",
+                  "FAULTS",
+                  "SIGNALS",
+                  "READINESS",
+                  "COMPARE",
+                  "COSTS",
+                  "COVERAGE",
+                  null
+                ]
+              },
+              "audience": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "owner",
+                  "mechanic",
+                  null
+                ]
+              },
+              "before_seq": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "Null preserves the window; 0 returns to latest; positive shows records before this sequence and clears sample selection."
+              },
+              "selected_seq": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "Null preserves selection; 0 clears it; positive selects this exact saved sample and opens its window."
+              },
+              "panel_id": {
+                "type": ["string", "null"],
+                "description": "Exact panel ID from device_context.obd_telemetry.metric_dashboard.panels. Null preserves the focused panel. Choose a built-in or existing custom panel."
+              },
+              "comparison_session": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Null preserves the earlier visit; empty clears it; otherwise exact different session ID for the same individual car."
+              }
+            },
+            "required": [
+              "lens",
+              "audience",
+              "before_seq",
+              "selected_seq",
+              "panel_id",
+              "comparison_session"
+            ],
+            "additionalProperties": false,
+            "description": "Navigate the existing evidence view without reads or uploads. Null preserves existing lens, audience, window and selection."
+          }
+        },
+        "required": [
+          "session_id",
+          "requests",
+          "format",
+          "focus"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "obd.query",
+    "function": {
+      "type": "function",
+      "name": "obd_query",
+      "description": "Read an exact saved phone OBD session page without changing the UI, reading the car or uploading. Use for compact-context truncation and both comparison sessions. Values retain ECU, time, unit and decoder checks. Follow next_before_seq for older evidence. Window mismatch flags cover the inspected window, including omitted records; do not describe held values as verified. Never claim a full trend from a truncated page.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "Exact saved OBD session ID from device context."
+          },
+          "before_seq": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Null or 0 starts at latest. Otherwise use the previous next_before_seq."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "session_id",
+          "before_seq",
+          "limit"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "knowledge.query",
+    "function": {
+      "type": "function",
+      "name": "knowledge_query",
+      "description": "Read the working car knowledge package, using the active diagnostic session snapshot when present. Missing packages download from the configured server and persist locally. Sections retain source attribution and explicit engine/transmission/ECU applicability predicates. Never infer fitment or execute requests from source definitions. Results include exact package/component hashes; use them when discussing a package issue. Component-level provenance and licenses appear as searchable component_metadata records; use an empty query and page results to inspect them.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": [
+              "manifest",
+              "definitions",
+              "references",
+              "vehicle",
+              "engine",
+              "transmission",
+              "ecu",
+              "manufacturer"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "description": "Search words, or empty for first page"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Zero initially; follow returned next_offset for the same section/query"
+          }
+        },
+        "required": [
+          "section",
+          "query",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "knowledge.report",
+    "function": {
+      "type": "function",
+      "name": "knowledge_report",
+      "description": "Prepare or submit a private issue about the current car knowledge package without uploading raw captures. draft saves an immutable local report and returns the full notes/version claims; explain it for review. list returns bounded pages of full saved drafts for review; start with empty report_id, then use next_report_id as the cursor until null. submit sends an existing exact report_id only after the person explicitly says Submit package issue; never set reviewed on their behalf before reviewing the draft. Retry the same saved ID after an uncertain response. Use empty strings for irrelevant fields. component_sha256 is optional (empty for the entire package) and must come from knowledge.query. Reports are claims and do not change definitions or compatibility.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "list",
+              "submit"
+            ]
+          },
+          "report_id": {
+            "type": "string",
+            "description": "Saved draft ID for submit; for list, empty initially then the returned next_report_id cursor."
+          },
+          "component_sha256": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "reviewed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "report_id",
+          "component_sha256",
+          "summary",
+          "details",
+          "reviewed"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "app.navigate",
+    "function": {
+      "type": "function",
+      "name": "app_navigate",
+      "description": "Open the ordinary native task screen. No assistant popup. Protect current UI unless the person explicitly asks navigation.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "enum": [
+              "home",
+              "vehicles",
+              "diagnostics",
+              "library",
+              "sessions",
+              "capture",
+              "configuration",
+              "clients",
+              "worklog",
+              "tools",
+              "metrics",
+              "saved-scans",
+              "obd-connection"
+            ]
+          }
+        },
+        "required": [
+          "destination"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "vehicles.list",
+    "function": {
+      "type": "function",
+      "name": "vehicles_list",
+      "description": "Read saved local cars without navigating. Returns draft revision for subsequent edits.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "vehicles.draft",
+    "function": {
+      "type": "function",
+      "name": "vehicles_draft",
+      "description": "Edit the shared native car form. fields is a JSON object string containing only supplied make,model,year,vin,notes; omitted fields remain unchanged. Empty id starts/continues a new draft. Use latest draft_revision. Clarify missing details; never invent them. Prior explicit add/edit request authorizes saving later.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "draft_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fields": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "draft_revision",
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "vehicles.save",
+    "function": {
+      "type": "function",
+      "name": "vehicles_save",
+      "description": "Save the current shared car draft once required details are known. A prior explicit add/save/edit request already authorizes this; clarify only missing details. Use current revision. Never retry an uncertain action.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "draft_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "draft_revision"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "vehicles.select",
+    "function": {
+      "type": "function",
+      "name": "vehicles_select",
+      "description": "Select a saved car for future work without relabeling existing diagnostic sessions. Empty id clears selection.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "workshop.query",
+    "function": {
+      "type": "function",
+      "name": "workshop_query",
+      "description": "Read local clients, jobs or a job\u2019s work entries without changing the visible screen. Clients, jobs and entries are Workshop-only; id identifies job for entries.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "clients",
+              "jobs",
+              "entries"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "tool": "app.ui",
+    "function": {
+      "type": "function",
+      "name": "app_ui",
+      "description": "Discover the native UI as directories (pages) and typed widgets with full paths and explanations. List/read/search by name or description, open a page, point with an animated highlight, or use native click/edit/scroll. Inspect before acting; refresh stale revisions. Local consent stays on the phone. Never dump the catalog into the prompt.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "list",
+              "read",
+              "search",
+              "open",
+              "point",
+              "act"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "Full absolute UI path. Start with /; reuse paths returned by discovery.",
+            "maxLength": 512
+          },
+          "query": {
+            "type": "string",
+            "description": "Search words; empty outside search.",
+            "maxLength": 200
+          },
+          "search_by": {
+            "type": "string",
+            "enum": [
+              "name",
+              "description",
+              "both"
+            ]
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Pagination cursor from the previous result, or empty.",
+            "maxLength": 8
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Page size, from 1 to 50.",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "revision": {
+            "type": "string",
+            "description": "Exact current revision from discovery; required for point, act and opening dynamic entries. Empty for ordinary page navigation.",
+            "maxLength": 128
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "",
+              "click",
+              "long_click",
+              "set_text",
+              "set_value",
+              "scroll",
+              "custom"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Text or numeric value; for scroll: up, down, left or right. Empty otherwise.",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "operation",
+          "path",
+          "query",
+          "search_by",
+          "cursor",
+          "limit",
+          "revision",
+          "action",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]

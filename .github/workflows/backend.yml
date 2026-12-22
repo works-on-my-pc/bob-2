@@ -1,0 +1,78 @@
+name: Backend checks
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'diagnostics/**'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'diagnostics/**'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '.github/workflows/backend.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: '1'
+  # Retain file/line backtraces without generating full debugger metadata in CI.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_PROFILE_TEST_DEBUG: line-tables-only
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: '1.93.0'
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: backend -> target
+          save-if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+      - name: Check formatting
+        run: cargo fmt --manifest-path backend/Cargo.toml -- --check
+      - name: Prepare isolated subprocess tests
+        run: |
+          if ! command -v bwrap >/dev/null; then
+            # Hosted runners have package indexes already. Refresh only if an
+            # install fails (for example, because a cached version was removed).
+            # The disposable runner needs no service/kernel restart scan.
+            if ! sudo env NEEDRESTART_SUSPEND=1 apt-get install --yes --no-install-recommends bubblewrap; then
+              sudo apt-get update
+              sudo env NEEDRESTART_SUSPEND=1 apt-get install --yes --no-install-recommends bubblewrap
+            fi
+          fi
+          # These tests exercise real bwrap isolation on this disposable runner.
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - name: Check Clippy
+        run: cargo clippy --locked --manifest-path backend/Cargo.toml --all-targets -- -D warnings
+      - name: Run unit and integration tests
+        run: cargo test --locked --manifest-path backend/Cargo.toml
+      - name: Verify native queries against clean public source pack
+        run: |
+          mkdir -p artifacts
+          python3 -S -m diagnostics.source_pack prepare --store artifacts/ci-public-pack > artifacts/ci-public-pack-preparation.json
+          GARAGEAID_TEST_PUBLIC_PACK=$(python3 -c "from pathlib import Path; print(Path('artifacts/ci-public-pack/active').resolve())") \
+            cargo test --locked --manifest-path backend/Cargo.toml fresh_public_pack_serves_native_queries_and_honest_source_gates -- --ignored

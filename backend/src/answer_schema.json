@@ -1,0 +1,74 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string"
+    },
+    "tool": {
+      "type": "string",
+      "enum": [
+        "none",
+        "agent.status",
+        "sessions.search",
+        "sessions.create",
+        "sessions.switch",
+        "sessions.close",
+        "sessions.delete_preview",
+        "sessions.delete_confirm",
+        "configuration.start",
+        "configuration.read",
+        "configuration.propose",
+        "configuration.apply",
+        "configuration.finish",
+        "obd.status",
+        "obd.setup",
+        "obd.guide",
+        "obd.pair",
+        "cameras.list",
+        "cameras.inspect",
+        "cameras.select",
+        "capture.photo",
+        "capture.video_start",
+        "capture.video_stop",
+        "media.view_photo",
+        "media.search",
+        "media.rename",
+        "media.stage",
+        "media.unstage",
+        "media.delete_preview",
+        "messages.send",
+        "sleep",
+        "diagnostics.query",
+        "diagnostics.toyota_did",
+        "diagnostics.phone_analysis",
+        "diagnostics.toyota_vehicle",
+        "diagnostics.toyota_vin",
+        "diagnostics.toyota_legacy_read",
+        "diagnostics.honda_read",
+        "diagnostics.module_reads",
+        "obd.read",
+        "obd.monitor",
+        "obd.present",
+        "obd.query",
+        "knowledge.query",
+        "knowledge.report",
+        "app.navigate",
+        "vehicles.list",
+        "vehicles.draft",
+        "vehicles.save",
+        "vehicles.select",
+        "workshop.query",
+        "app.ui"
+      ]
+    },
+    "arguments": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "answer",
+    "tool",
+    "arguments"
+  ],
+  "additionalProperties": false
+}
